@@ -1,8 +1,7 @@
-// "The story" at the end of the Explore place card: the place's figures as a short slide deck (lib/explore/deck),
-// shown as one sideways strip of small 16:9 slides. Pressing a slide (or Present) plays the deck inside the right
-// panel, one tall page at a time, with the map still in view. Online only: ExploreView's place card loads this
-// file lazily and the offline single file leaves it out, so it uses its own stylesheet (storyStrip.css) and no
-// Tailwind classes (new utility classes would grow the offline file).
+// "Story" beside Export in the Explore place card: the place's figures as a short slide deck (lib/explore/deck),
+// played inside the right panel one tall page at a time, with the map still in view. Online only: the place card
+// loads this file lazily and the offline single file leaves it out, so its own styles live in story.css (no new
+// Tailwind classes; the button reuses the Export button's classes, which are already in the stylesheet).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -14,16 +13,16 @@ import { change } from '../../lib/explore/summary';
 import { placeDeck, type Slide } from '../../lib/explore/deck';
 import type { Estimate } from '../../lib/explore/types';
 import { PARTS, SERIES } from '../charts';
-import './storyStrip.css';
+import './story.css';
 
 const IDS = ['households', 'pop', 'med_hh_income', 'med_gross_rent', 'med_home_value', 'renter_share', 'rent_burden30_share', 'rent_burden50_share', 'owner_burden30_share', 'sfd_share', 'units_2_4_share', 'units_5_19_share', 'units_20plus_share'];
 const TONE = { place: SERIES.place, city: SERIES.city, county: SERIES.county } as const;
 const est = (e: Estimate | null | undefined) => (e && typeof e.est === 'number' && Number.isFinite(e.est) ? e.est : null);
 
 /** One slide's face. `card` is the small 16:9 slide in the strip (it scales as one picture); `page` the tall story page. */
-function SlideFace({ s, index, total, layout }: { s: Slide; index: number; total: number; layout: 'card' | 'page' }) {
+function SlideFace({ s }: { s: Slide }) {
   return (
-    <div className={`vps-slide vps-${layout} vps-k-${s.kind}`}>
+    <div className={`vps-slide vps-page vps-k-${s.kind}`}>
       <p className="vps-kicker">{s.kicker}</p>
       <h3 className="vps-title">{s.title}</h3>
       <div className="vps-body">
@@ -103,11 +102,6 @@ function SlideFace({ s, index, total, layout }: { s: Slide; index: number; total
       </div>
       <p className="vps-foot">
         <span>{s.source}</span>
-        {layout === 'card' && (
-          <span>
-            {index + 1} / {total}
-          </span>
-        )}
       </p>
     </div>
   );
@@ -173,7 +167,7 @@ function Player({ deck, start, host, onClose }: { deck: Slide[]; start: number; 
             exit={still ? undefined : { opacity: 0, x: dir * -12, transition: { duration: 0.12 } }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            <SlideFace s={s} index={at} total={total} layout="page" />
+            <SlideFace s={s} />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -192,8 +186,8 @@ function Player({ deck, start, host, onClose }: { deck: Slide[]; start: number; 
   );
 }
 
-/** The strip and its player for one place in Explore. */
-export default function StoryStrip({ level, geoid, name, unit, inside }: { level: Level; geoid: string; name: string; unit: Record<string, Estimate> | null; inside: number | null }) {
+/** The Story button and its player for one place in Explore. */
+export default function StoryButton({ level, geoid, name, unit, inside }: { level: Level; geoid: string; name: string; unit: Record<string, Estimate> | null; inside: number | null }) {
   const incomeS = useSeries(level, geoid, 'med_hh_income');
   const rentS = useSeries(level, geoid, 'med_gross_rent');
   const deck = useMemo(() => {
@@ -211,93 +205,28 @@ export default function StoryStrip({ level, geoid, name, unit, inside }: { level
       inside,
     });
   }, [level, name, unit, incomeS, rentS, inside]);
-  const root = useRef<HTMLElement>(null);
-  const reel = useRef<HTMLOListElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const [view, setView] = useState({ first: 0, last: 0 });
-  const [playing, setPlaying] = useState<number | null>(null);
-  const host = playing != null ? root.current?.closest('[data-tour="summary"]') ?? null : null;
-  const total = deck.length;
-
-  const measure = () => {
-    const el = reel.current;
-    if (!el) return;
-    const box = el.getBoundingClientRect();
-    let first = -1, last = -1;
-    [...el.children].forEach((item, i) => {
-      const r = item.getBoundingClientRect();
-      if (r.width > 0 && Math.min(r.right, box.right) - Math.max(r.left, box.left) >= r.width * 0.6) {
-        if (first < 0) first = i;
-        last = i;
-      }
-    });
-    const next = first < 0 ? { first: 0, last: 0 } : { first, last };
-    setView((v) => (v.first === next.first && v.last === next.last ? v : next));
-  };
-  useLayoutEffect(measure, [total]);
-  const step = (d: number) => {
-    const el = reel.current;
-    const to = el?.children[Math.max(0, Math.min(total - 1, (d > 0 ? view.last : view.first) + d))] as HTMLElement | undefined;
-    if (!el || !to) return;
-    el.scrollTo({ left: to.offsetLeft - (el.firstElementChild as HTMLElement).offsetLeft, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  };
-  const open = (i: number, from: HTMLElement) => {
-    opener.current = from;
-    setPlaying(i);
-  };
+  const btn = useRef<HTMLButtonElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const host = playing ? btn.current?.closest('[data-tour="summary"]') ?? null : null;
   const close = () => {
-    setPlaying(null);
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: false }));
+    setPlaying(false);
+    requestAnimationFrame(() => btn.current?.focus({ preventScroll: true }));
   };
-
-  if (total < 2) return null;
+  if (deck.length < 2) return null;
   return (
-    <section ref={root} className="vps" aria-labelledby={`vps-h-${geoid}`} data-testid="story-strip">
-      <div className="vps-head">
-        <div>
-          <h3 id={`vps-h-${geoid}`}>The story</h3>
-          <p>This place's figures as {total} slides. Press one to present from there.</p>
-        </div>
-        <button type="button" className="vps-present" onClick={(e) => open(0, e.currentTarget)} data-testid="story-present">
-          <Play size={14} />
-          Present
-        </button>
-      </div>
-      <ol className="vps-reel" ref={reel} onScroll={() => requestAnimationFrame(measure)} aria-label="The slides of this place">
-        {deck.map((s, i) => (
-          <li key={s.kind} className="vps-item">
-            <div className="vps-frame" aria-hidden="true">
-              <SlideFace s={s} index={i} total={total} layout="card" />
-              <span className="vps-play">
-                <Play size={13} />
-              </span>
-            </div>
-            <p className="vps-cap" aria-hidden="true">
-              <b>{i + 1}</b>
-              {s.tag}
-            </p>
-            <p className="vps-cap-t" aria-hidden="true">
-              {s.title}
-            </p>
-            <button type="button" className="vps-hit" aria-label={`Present from slide ${i + 1} of ${total}: ${s.title}`} onClick={(e) => open(i, e.currentTarget)} data-testid="story-slide" />
-          </li>
-        ))}
-      </ol>
-      <div className="vps-nav">
-        <button type="button" className="vps-arrow" onClick={() => step(-1)} disabled={view.first <= 0} aria-label="Earlier slides" title="Earlier slides">
-          <ChevronLeft size={16} />
-        </button>
-        <div className="vps-bars" aria-hidden="true">
-          {deck.map((s, i) => (
-            <span key={s.kind} className={i >= view.first && i <= view.last ? 'is-in' : undefined} />
-          ))}
-        </div>
-        <button type="button" className="vps-arrow" onClick={() => step(1)} disabled={view.last >= total - 1} aria-label="Later slides" title="Later slides">
-          <ChevronRight size={16} />
-        </button>
-      </div>
-      {playing != null && host && <Player deck={deck} start={playing} host={host} onClose={close} />}
-    </section>
+    <>
+      <button
+        ref={btn}
+        type="button"
+        onClick={() => setPlaying(true)}
+        title={`Present this place as ${deck.length} slides`}
+        data-testid="story-button"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-white font-semibold text-slate-700 ring-1 ring-stone-300 transition hover:text-slate-900 hover:ring-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 px-2 py-1 text-caption"
+      >
+        <Play aria-hidden className="h-3.5 w-3.5" strokeWidth={2.2} />
+        Story
+      </button>
+      {playing && host && <Player deck={deck} start={0} host={host} onClose={close} />}
+    </>
   );
 }
-

@@ -11,9 +11,9 @@ import { Explainer } from '../primitives';
 import ExportMenu from '../export/ExportMenu';
 import { profileExportItems } from '../export/exploreExport';
 
-// The place's figures as a short slide deck (online only; the offline single file leaves it out).
+// "Story": the place's figures as a short slide deck, played in this panel (online only; the offline single file leaves it out).
 // (`MODE` is fixed at build time; with the pure mark the offline build drops this line and its chunk entirely.)
-const StoryStrip = /* @__PURE__ */ lazy(() => import('./StoryStrip'));
+const StoryButton = /* @__PURE__ */ lazy(() => import('./StoryButton'));
 
 /**
  * Right panel for a selected place. With a variable painted it shows that variable for this place and nothing
@@ -42,6 +42,11 @@ export default function PlaceCard({ selected, fc, variable = null, values = null
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {import.meta.env.MODE !== 'export' && unit.values && (
+              <Suspense fallback={null}>
+                <StoryButton level={level} geoid={geoid} name={props ? unitTitle(props) : geoid} unit={unit.values} inside={level !== 'muni' && typeof share === 'number' ? share : null} />
+              </Suspense>
+            )}
             <ExportMenu items={profileExportItems(level, geoid, props, unit.values, variable, values)} />
           <button onClick={() => setBrowse({ selected: null })} className="rounded-lg p-1.5 text-slate-500 hover:bg-stone-100 hover:text-slate-900" aria-label={EXPLORE_UI.place.close} title={EXPLORE_UI.place.close}>
             <svg viewBox="0 0 20 20" className="h-4 w-4">
@@ -61,11 +66,6 @@ export default function PlaceCard({ selected, fc, variable = null, values = null
         ) : (
           <>
             <PlaceSummary level={level} geoid={geoid} unit={unit.values} />
-            {import.meta.env.MODE !== 'export' && (
-              <Suspense fallback={null}>
-                <StoryStrip level={level} geoid={geoid} name={props ? unitTitle(props) : geoid} unit={unit.values} inside={level !== 'muni' && typeof share === 'number' ? share : null} />
-              </Suspense>
-            )}
             <Explainer
               tone="card"
               title={
