@@ -1,0 +1,681 @@
+/* "The story" in the Explore place card (StoryStrip.tsx). Plain CSS, loaded with the lazy chunk only, so the
+   offline single file does not change. Colours follow the app: violet accent, stone greys, slate text. */
+
+.vps {
+  --vps-pad: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0 10px;
+  border-radius: 12px;
+  background: #fafaf9;
+  box-shadow: inset 0 0 0 1px #e7e5e4;
+}
+
+.vps-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--vps-pad);
+}
+
+.vps-head h3 {
+  margin: 0;
+  font: 700 15px/1.3 var(--font-display);
+  color: #0f172a;
+}
+
+.vps-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #475569;
+}
+
+.vps-present {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font: 600 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgb(124 58 237 / 0.7);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.vps-present:hover {
+  background: #6d28d9;
+}
+
+.vps-present:active {
+  transform: scale(0.96);
+}
+
+/* The strip: one row that scrolls sideways and stops at each slide; the next one peeks in. The padding leaves
+   room for the focus ring and the lifted slide. */
+.vps-reel {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 10px var(--vps-pad);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--vps-pad);
+  scrollbar-width: none;
+}
+
+.vps-reel::-webkit-scrollbar {
+  display: none;
+}
+
+.vps-item {
+  position: relative;
+  display: flex;
+  flex: 0 0 78%;
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.vps-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e7e5e4, 0 1px 2px rgb(15 23 42 / 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vps-play {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgb(124 58 237 / 0.8);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.vps-item:focus-within .vps-frame {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px #e7e5e4, 0 10px 24px -10px rgb(15 23 42 / 0.3);
+}
+
+.vps-item:focus-within .vps-play {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .vps-item:hover .vps-frame {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px #e7e5e4, 0 10px 24px -10px rgb(15 23 42 / 0.3);
+  }
+  .vps-item:hover .vps-play {
+    opacity: 1;
+    transform: none;
+  }
+  .vps-item:hover .vps-cap-t {
+    color: #6d28d9;
+  }
+}
+
+.vps-cap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.vps-cap b {
+  min-width: 19px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #6d28d9;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.vps-cap-t {
+  display: -webkit-box;
+  min-height: calc(2 * 1.35em);
+  margin: 3px 0 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #0f172a;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* One press target and one focus ring for the whole slide and its caption. */
+.vps-hit {
+  position: absolute;
+  inset: -4px;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vps-hit:focus-visible,
+.vps-arrow:focus-visible,
+.vps-present:focus-visible,
+.vps-step:focus-visible,
+.vps-icon:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.vps-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--vps-pad);
+}
+
+.vps-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e7e5e4;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.vps-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .vps-arrow:hover:not(:disabled) {
+    background: #f5f3ff;
+    color: #6d28d9;
+  }
+}
+
+.vps-bars {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.vps-bars span {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: #e7e5e4;
+  transition: background-color 0.2s ease;
+}
+
+.vps-bars span.is-in {
+  background: #7c3aed;
+}
+
+/* ---------- The slide face ---------- */
+.vps-slide {
+  display: flex;
+  flex-direction: column;
+  color: #0f172a;
+}
+
+/* The small card: one logical pixel is --u (the frame is 480 logical pixels wide), so it scales as one picture. */
+.vps-card {
+  --u: calc(100cqw / 480);
+  height: 100%;
+  padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(14 * var(--u));
+  border-top: calc(4 * var(--u)) solid #7c3aed;
+  font-size: calc(11 * var(--u));
+  line-height: 1.35;
+}
+
+.vps-kicker {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #7c3aed;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vps-card .vps-kicker {
+  font-size: calc(8 * var(--u));
+}
+
+.vps-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.vps-card .vps-title {
+  margin-top: calc(5 * var(--u));
+  max-width: calc(400 * var(--u));
+  font-size: calc(22 * var(--u));
+}
+
+.vps-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7em;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vps-card .vps-body {
+  margin-top: calc(12 * var(--u));
+}
+
+.vps-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.vps-big-n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.6em;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #6d28d9;
+  font-variant-numeric: tabular-nums;
+}
+
+.vps-big-l {
+  color: #475569;
+}
+
+.vps-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 0;
+}
+
+.vps-stats div {
+  padding: 0.5em 0.6em;
+  border-radius: 0.5em;
+  background: #f5f5f4;
+}
+
+.vps-stats dt {
+  font-size: 0.85em;
+  color: #475569;
+}
+
+.vps-stats dd {
+  margin: 0.15em 0 0;
+  font-weight: 700;
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.vps-stats small {
+  display: block;
+  margin-top: 0.1em;
+  font-weight: 500;
+  font-size: 0.72em;
+  color: #64748b;
+}
+
+.vps-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.vps-glabel {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9em;
+  color: #334155;
+}
+
+.vps-bar,
+.vps-stack {
+  display: grid;
+  grid-template-columns: 6.2em minmax(0, 1fr) 3.4em;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.vps-stack {
+  grid-template-columns: 6.2em minmax(0, 1fr);
+}
+
+.vps-bar-l {
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vps-track {
+  height: 0.8em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f0ee;
+}
+
+.vps-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.vps-bar-v {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vps-stack-bar {
+  display: flex;
+  height: 1.1em;
+  overflow: hidden;
+  border-radius: 0.35em;
+  gap: 1px;
+}
+
+.vps-stack-bar span {
+  flex-basis: 0;
+}
+
+.vps-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.9em;
+  margin: 0;
+  font-size: 0.85em;
+  color: #475569;
+}
+
+.vps-keys i {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+  border-radius: 0.2em;
+  vertical-align: -0.05em;
+}
+
+.vps-trend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1em 0.8em;
+  padding: 0.55em 0.7em;
+  border-radius: 0.5em;
+  background: #f5f5f4;
+}
+
+.vps-trend-l {
+  color: #475569;
+}
+
+.vps-trend-v {
+  grid-column: 1;
+  font-weight: 700;
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.vps-trend-c {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e7e5e4;
+  color: #c2410c;
+  font-weight: 600;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.vps-line {
+  margin: 0;
+  color: #334155;
+}
+
+.vps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  margin: 0;
+  padding-left: 1.1em;
+  color: #334155;
+}
+
+.vps-list li::marker {
+  color: #7c3aed;
+}
+
+.vps-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0.8em 0 0;
+  padding-top: 0.5em;
+  border-top: 1px solid #f1f0ee;
+  font-size: 0.75em;
+  color: #64748b;
+}
+
+/* ---------- The player: the deck in the right panel, a tall page at a time ---------- */
+.vps-player {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #fff;
+  outline: none;
+}
+
+.vps-progress {
+  display: flex;
+  gap: 4px;
+  padding: 14px 18px 0;
+}
+
+.vps-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: #e7e5e4;
+  transition: background-color 0.24s ease;
+}
+
+.vps-progress span.is-on {
+  background: #7c3aed;
+}
+
+.vps-player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 4px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.vps-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+}
+
+.vps-icon:hover {
+  background: #f5f5f4;
+}
+
+.vps-player-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 22px 12px;
+  cursor: pointer;
+}
+
+.vps-page {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vps-page .vps-kicker {
+  font-size: 11px;
+}
+
+.vps-page .vps-title {
+  margin-top: 8px;
+  font-size: 26px;
+}
+
+.vps-page .vps-body {
+  gap: 14px;
+  margin-top: 18px;
+  overflow: visible;
+}
+
+.vps-page .vps-big-n {
+  font-size: 44px;
+}
+
+.vps-page .vps-stats {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.vps-page .vps-stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.vps-page .vps-stats dd {
+  text-align: right;
+}
+
+.vps-page .vps-line,
+.vps-page .vps-list {
+  font-size: 15px;
+}
+
+.vps-page .vps-foot {
+  margin-top: 22px;
+  font-size: 11px;
+}
+
+.vps-player-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid #f1f0ee;
+}
+
+.vps-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e7e5e4;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.vps-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vps-step:last-child {
+  border-color: #7c3aed;
+  background: #7c3aed;
+  color: #fff;
+}
+
+@media (max-width: 639px) {
+  .vps-arrow {
+    display: none;
+  }
+  .vps-item {
+    flex-basis: 84%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vps-frame,
+  .vps-play,
+  .vps-bars span,
+  .vps-progress span,
+  .vps-present {
+    transition: none;
+  }
+  .vps-item:is(:hover, :focus-within) .vps-frame {
+    transform: none;
+  }
+}
+
+@media print {
+  .vps {
+    display: none;
+  }
+}

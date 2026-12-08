@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Suspense, lazy, useMemo } from 'react';
 import { useApp, type Level } from '../../lib/store';
 import { LEVEL_LABEL, groups, unitSubtitle, unitTitle, variablesByGroup } from '../../lib/explore/catalog';
 import { fmtValue } from '../../lib/explore/bins';
@@ -10,6 +10,10 @@ import PlaceSummary, { VariableDetail } from './PlaceSummary';
 import { Explainer } from '../primitives';
 import ExportMenu from '../export/ExportMenu';
 import { profileExportItems } from '../export/exploreExport';
+
+// The place's figures as a short slide deck (online only; the offline single file leaves it out).
+// (`MODE` is fixed at build time; with the pure mark the offline build drops this line and its chunk entirely.)
+const StoryStrip = /* @__PURE__ */ lazy(() => import('./StoryStrip'));
 
 /**
  * Right panel for a selected place. With a variable painted it shows that variable for this place and nothing
@@ -57,6 +61,11 @@ export default function PlaceCard({ selected, fc, variable = null, values = null
         ) : (
           <>
             <PlaceSummary level={level} geoid={geoid} unit={unit.values} />
+            {import.meta.env.MODE !== 'export' && (
+              <Suspense fallback={null}>
+                <StoryStrip level={level} geoid={geoid} name={props ? unitTitle(props) : geoid} unit={unit.values} inside={level !== 'muni' && typeof share === 'number' ? share : null} />
+              </Suspense>
+            )}
             <Explainer
               tone="card"
               title={
